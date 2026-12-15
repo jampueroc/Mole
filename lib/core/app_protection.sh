@@ -451,6 +451,10 @@ _is_wechat_web_profile_cache_child() {
     return 1
 }
 
+# Set only while clean_deep_observer_transcripts (lib/clean/deep.sh) runs. The
+# assignment here drops a value inherited from the environment.
+_MOLE_DEEP_OBSERVER_CLEANUP=false
+
 # Check if a path is protected from deletion
 # Centralized logic to protect system settings, control center, and critical apps
 #
@@ -690,6 +694,11 @@ should_protect_path() {
             */.codex/session_index.jsonl | */.codex/cache/session_index.jsonl | \
             */.codex/cache/codex_app_directory | */.codex/cache/codex_app_directory/*)
             return 0
+            ;;
+        # The transcripts of claude-mem's own helper, for `mo clean --deep` only
+        # (lib/clean/deep.sh). Any other run keeps them like every transcript.
+        */.claude/projects/*--claude-mem-observer-sessions/?*.jsonl)
+            [[ "$_MOLE_DEEP_OBSERVER_CLEANUP" == "true" ]] || return 0
             ;;
         # Claude Code keeps every conversation transcript, its file snapshots
         # and the prompt history under ~/.claude. V1.36.3 aged out whole

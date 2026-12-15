@@ -31,6 +31,7 @@ source "$SCRIPT_DIR/../lib/clean/app_caches.sh"
 source "$SCRIPT_DIR/../lib/clean/hints.sh"
 source "$SCRIPT_DIR/../lib/clean/system.sh"
 source "$SCRIPT_DIR/../lib/clean/user.sh"
+source "$SCRIPT_DIR/../lib/clean/deep.sh"
 
 SYSTEM_CLEAN=false
 DRY_RUN=false
@@ -40,6 +41,7 @@ fi
 PROTECT_FINDER_METADATA=false
 PROTECT_DS_STORE=false
 EXTERNAL_VOLUME_TARGET=""
+DEEP_CLEAN=false
 IS_M_SERIES=$([[ "$(uname -m)" == "arm64" ]] && echo "true" || echo "false")
 
 # Whitelist and preview belong to the invoking user even when the whole
@@ -2059,6 +2061,12 @@ perform_cleanup() {
             _run_cleanup_step clean_developer_tools || return $?
             end_section
 
+            if [[ "$DEEP_CLEAN" == "true" ]]; then
+                start_section "Deep developer data"
+                _run_cleanup_step clean_deep_developer_data || return $?
+                end_section
+            fi
+
             # ===== 7. Apps & utilities =====
             start_section "Apps & utilities"
             _run_cleanup_step clean_user_gui_applications || return $?
@@ -2415,6 +2423,9 @@ main() {
             "--dry-run" | "-n")
                 DRY_RUN=true
                 export MOLE_DRY_RUN=1
+                ;;
+            "--deep")
+                DEEP_CLEAN=true
                 ;;
             "--external")
                 shift
